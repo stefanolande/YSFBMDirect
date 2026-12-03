@@ -448,8 +448,8 @@ dependencies = [
 
 [[package]]
 name = "ysf"
-version = "0.1.0"
-source = "git+https://github.com/stefanolande/ysf?tag=v0.1.0#ab40cebb9892b87ba579324c9c96f51741ee2020"
+version = "0.1.1"
+source = "git+https://github.com/stefanolande/ysf?tag=v0.1.1#521cf11ec9df5f68aae49195c59e62f573e8f2a1"
 
 [[package]]
 name = "ysfbmdirect"

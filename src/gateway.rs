@@ -358,7 +358,7 @@ mod tests {
     use crate::config::{self, Config};
     use std::sync::LazyLock;
     use std::time::{Duration, Instant};
-    use ysf::{Callsign, Cm, Dt, Fi, NoExtension, Packet, payload};
+    use ysf::{Callsign, Cm, Dt, Fi, Packet, YsfPacket, payload};
 
     static T0: LazyLock<Instant> = LazyLock::new(Instant::now);
 
@@ -368,14 +368,14 @@ mod tests {
         assert_eq!(pkts.len(), 17);
         for (i, p) in pkts.iter().enumerate() {
             assert_eq!(p.len(), 155);
-            let Packet::<NoExtension>::Data {
+            let YsfPacket::Data {
                 gateway,
                 source,
                 dest,
                 counter,
                 end,
                 frame,
-            } = Packet::parse(p).unwrap()
+            } = YsfPacket::parse(p).unwrap()
             else {
                 panic!("not a data packet")
             };
@@ -796,7 +796,7 @@ mod tests {
         let [Out::ToYsf(d)] = out else {
             panic!("want one ToYsf, got {out:?}")
         };
-        let Packet::<NoExtension>::Data { frame, .. } = Packet::parse(d).unwrap() else {
+        let YsfPacket::Data { frame, .. } = YsfPacket::parse(d).unwrap() else {
             panic!("not data")
         };
         payload::read_vd2_dch(&frame)

@@ -35,7 +35,7 @@ The YSF coding and the core network packets come from the owner's `ysf` crate (g
 
 ## Constraints
 
-- **Library:** `ysf` as a git dependency, pinned to a tag (`v0.1.0`, to be created in the `ysf` repo), with the `std` feature. The crate needs Rust 1.98, edition 2024.
+- **Library:** `ysf` as a git dependency, pinned to a tag (`v0.1.1`; it adds the `YsfPacket` alias for `Packet<NoExtension>`), with the `std` feature. The crate needs Rust 1.98, edition 2024.
 - **Licence:** the repo is GPL-3.0. `ysf` is GPL-2.0-or-later, so it is compatible. `Cargo.toml` says `license = "GPL-3.0-or-later"`.
 - **Runtime:** tokio, `current_thread` runtime. One task with `select!` on the two UDP sockets, a timer and the signals. (Owner decision.)
 - **Brandmeister packets** are an `Extension` of `ysf::Packet` in this crate, not in the library. (Owner decision.)

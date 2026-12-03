@@ -7,7 +7,7 @@ description = "Bridge between YSFGateway and Brandmeister YSF Direct"
 license = "GPL-3.0-or-later"
 
 [dependencies]
-ysf = { git = "https://github.com/stefanolande/ysf", tag = "v0.1.0", features = ["std"] }
+ysf = { git = "https://github.com/stefanolande/ysf", tag = "v0.1.1", features = ["std"] }
 tokio = { version = "1", features = ["rt", "net", "time", "macros", "signal"] }
 sha2 = "0.10"
 log = "0.4"
