@@ -7,7 +7,7 @@ Type=simple
 Restart=always
 RestartSec=10
 WorkingDirectory=/opt/YSFBMDirect
-ExecStart=/usr/bin/python3 YSFBMDirect.py
+ExecStart=/opt/YSFBMDirect/ysfbmdirect
 StandardOutput=append:/var/log/pi-star/YSFBMDirect.log
 StandardError=append:/var/log/pi-star/YSFBMDirect.log
 

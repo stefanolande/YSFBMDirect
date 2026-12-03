@@ -9,7 +9,8 @@ without losing the possibility to connect to other YSF rooms.
 By adding YSFBMDirect to your `YSFHosts.txt` file, you can connect to it through WIRES-X.
 Then, exit from the WIRES-X mode and simply change the TX DG-ID of your radio to change the DMR Talk Group.
 
-When you make a short transmission just to change the Talk Group, it won't be sent to Brandmeister. 
+When you make a short transmission just to change the Talk Group, it won't be sent to Brandmeister.
+The gateway does not send any part of the transmission that changes the Talk Group, so release the PTT and then talk.
 YSFBMDirect will acknowledge change with a short transmission, showing the Talk Group number as the callsign.
 
 ![Network diagram](./images/diagram.svg)
@@ -36,22 +37,29 @@ rpi-rw && sudo nano /opt/YSFBMDirect/YSFBMDirect.conf
 Here's a [video](https://www.youtube.com/watch?v=_kqUQTMxKBU) showing the process.
 
 
+### Upgrade
+
+Run the same installation command again. Your configuration file `/opt/YSFBMDirect/YSFBMDirect.conf` is kept.
+The upgrade also replaces an old Python installation.
+
 ### Manual Installation (expert)
 
-Clone the repository and create your configuration file. Set your callsign and password in the file.
+Download the binary, the example configuration and the service file. Set your callsign and password in the configuration file.
 
 ```
-git clone https://github.com/stefanolande/YSFBMDirect.git
-cp YSFBMDirect/YSFBMDirect.conf.example YSFBMDirect/YSFBMDirect.conf
-nano YSFBMDirect/YSFBMDirect.conf
+sudo mkdir -p /opt/YSFBMDirect
+cd /opt/YSFBMDirect
+sudo curl -fsSL https://github.com/stefanolande/YSFBMDirect/releases/latest/download/ysfbmdirect-arm -o ysfbmdirect
+sudo chmod 755 ysfbmdirect
+sudo curl -fsSL https://raw.githubusercontent.com/stefanolande/YSFBMDirect/master/YSFBMDirect.conf.example -o YSFBMDirect.conf
+sudo curl -fsSL https://raw.githubusercontent.com/stefanolande/YSFBMDirect/master/ysfbmdirect.service -o ysfbmdirect.service
+sudo nano YSFBMDirect.conf
 ```
 
-Install the service 
+Install the service
 
 ```
-mv YSFBMDirect /opt/
-cd /opt/YSFBMDirect/
-cp ysfbmdirect.service /etc/systemd/system/
+sudo cp ysfbmdirect.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable ysfbmdirect.service
 sudo systemctl start ysfbmdirect.service
@@ -67,6 +75,22 @@ echo "01234;YSF-BM;YSF-BM;127.0.0.1;42002;001" >> /root/YSFHosts.txt
 `01234` is the YSF Room code, `YSF-BM` is the room name and can be changed as you wish (use a free room number).
 
 `42002` is the port used to communicate with YSFBMDirect. You can change it in the configuration file (`ysf_port`).
+
+The binary reads `YSFBMDirect.conf` from the working directory. You can also give the path of the configuration file as the first argument.
+
+### Build from source
+
+YSFBMDirect is written in Rust (1.98 or later).
+
+```
+cargo build --release
+```
+
+For pi-star (all Raspberry Pi models), build the static ARMv6 binary with [cross](https://github.com/cross-rs/cross):
+
+```
+cross build --release --target arm-unknown-linux-musleabihf
+```
 
 ## Configuration of available Talk Groups
 
