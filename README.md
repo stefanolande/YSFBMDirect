@@ -160,4 +160,7 @@ tail -f /var/log/pi-star/YSFBMDirect.log
 * Luca IS0GVH: Code reviews
 * Martino Mori IU4QTF: Fix for the transmission to indicate the Talk Group change
 
-We also thank [Antonio IU5JAE](https://github.com/iu5jae/), whose open-source code was extermely useful for this project. 
+We thank [Jonathan Naylor G4KLX](https://github.com/g4klx) for MMDVMHost and YSFClients.
+The YSF coding of YSFBMDirect comes from his work, through the [ysf](https://github.com/stefanolande/ysf) library.
+
+We also thank [Antonio IU5JAE](https://github.com/iu5jae/). His open-source code helped us to make the first version of this project.
