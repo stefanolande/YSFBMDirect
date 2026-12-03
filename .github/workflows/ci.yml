@@ -12,3 +12,13 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
+
+  # The same build as the release workflow, with no upload.
+  arm-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo install cross --locked
+      - run: cross build --release --target arm-unknown-linux-musleabihf
+      - run: ls -l target/arm-unknown-linux-musleabihf/release/ysfbmdirect
