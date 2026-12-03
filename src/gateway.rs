@@ -5,6 +5,7 @@ use crate::brandmeister::{BmPacket, Brandmeister, encode, set_group};
 use crate::config::Config;
 use log::{debug, error, info, warn};
 use std::time::{Duration, Instant};
+use ysf::{Callsign, Cm, Dt, Fi, Fich, Frame, payload};
 
 const SALT_TIMEOUT: Duration = Duration::from_secs(10);
 const LOGIN_RETRY_WAIT: Duration = Duration::from_secs(10);
@@ -184,6 +185,48 @@ impl Gateway {
     }
 }
 
+/// Number of header frames in the TG-change transmission (as the Python gateway).
+const TG_TX_HEADERS: usize = 16;
+
+/// The transmission that shows `TG<tg>` as the caller on the radio:
+/// 16 header frames and 1 terminator frame, as `YSFD` packets.
+pub fn tg_change_tx(callsign: Callsign, tg: u32, dg_id: u8) -> Vec<Vec<u8>> {
+    let text = format!("TG{tg}");
+    // ASCII, cut to 10 bytes: this cannot fail.
+    let tg_call = Callsign::new(&text[..text.len().min(10)]).expect("10 ASCII bytes");
+    let all = Callsign::new("ALL").expect("valid callsign");
+    let mut csd1 = [0u8; 20];
+    csd1[..10].copy_from_slice(all.as_bytes());
+    csd1[10..].copy_from_slice(tg_call.as_bytes());
+    let mut csd2 = [0u8; 20];
+    csd2[..10].copy_from_slice(tg_call.as_bytes());
+    csd2[10..].copy_from_slice(tg_call.as_bytes());
+
+    (0..=TG_TX_HEADERS)
+        .map(|i| {
+            let end = i == TG_TX_HEADERS;
+            // Base FICH = DEFAULT_FICH of G4KLX YSFClients YSFGateway/WiresX.cpp
+            // (b709e418): CS 2, CM group, BN/BT/FN/FT 0. Then FI, DT and DG-ID.
+            let mut fich = Fich::from_raw([0x20, 0x00, 0x01, 0x00]);
+            fich.set_fi(if end { Fi::Terminator } else { Fi::Header });
+            fich.set_dt(Dt::VdMode2);
+            fich.set_cm(Cm::Group1);
+            fich.set_dg_id(dg_id);
+            let mut frame = Frame::new();
+            frame.set_fich(&fich);
+            payload::write_header(&mut frame, &csd1, &csd2);
+            encode(&BmPacket::Data {
+                gateway: callsign,
+                source: callsign,
+                dest: all,
+                counter: i as u8,
+                end,
+                frame,
+            })
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -191,9 +234,47 @@ mod tests {
     use crate::config::{self, Config};
     use std::sync::LazyLock;
     use std::time::{Duration, Instant};
-    use ysf::{Callsign, Packet};
+    use ysf::{Callsign, Cm, Dt, Fi, NoExtension, Packet, payload};
 
     static T0: LazyLock<Instant> = LazyLock::new(Instant::now);
+
+    #[test]
+    fn tg_change_tx_frames() {
+        let pkts = tg_change_tx(cs("IS0EIR"), 2231, 31);
+        assert_eq!(pkts.len(), 17);
+        for (i, p) in pkts.iter().enumerate() {
+            assert_eq!(p.len(), 155);
+            let Packet::<NoExtension>::Data {
+                gateway,
+                source,
+                dest,
+                counter,
+                end,
+                frame,
+            } = Packet::parse(p).unwrap()
+            else {
+                panic!("not a data packet")
+            };
+            assert_eq!(
+                (gateway.trimmed(), source.trimmed(), dest.trimmed()),
+                (&b"IS0EIR"[..], &b"IS0EIR"[..], &b"ALL"[..])
+            );
+            assert_eq!((counter as usize, end), (i, i == 16));
+            assert!(frame.has_sync());
+            let f = frame.fich().unwrap();
+            assert_eq!((f.dg_id(), f.dt(), f.cm()), (31, Dt::VdMode2, Cm::Group1));
+            assert_eq!(f.fi(), if i == 16 { Fi::Terminator } else { Fi::Header });
+            let h = payload::read_header(&frame).unwrap();
+            assert_eq!(
+                (h.dest.trimmed(), h.source.trimmed()),
+                (&b"ALL"[..], &b"TG2231"[..])
+            );
+            assert_eq!(
+                (h.downlink.trimmed(), h.uplink.trimmed()),
+                (&b"TG2231"[..], &b"TG2231"[..])
+            );
+        }
+    }
     const POLL: &[u8] = b"YSFPN0CALL    ";
     const BM_POLL: &[u8] = b"YSFPBM        ";
 
