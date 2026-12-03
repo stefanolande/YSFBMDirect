@@ -39,7 +39,11 @@ async fn main() {
 
 async fn run(cfg: config::Config) -> std::io::Result<()> {
     let bm = UdpSocket::bind("0.0.0.0:0").await?;
-    bm.connect(cfg.server).await?;
+    // The name is resolved once, at start (as the Python gateway did).
+    let (host, port) = &cfg.server;
+    bm.connect((host.as_str(), *port))
+        .await
+        .map_err(|e| std::io::Error::new(e.kind(), format!("BM server {host}:{port}: {e}")))?;
     let ysf = UdpSocket::bind(("0.0.0.0", cfg.ysf_port)).await?;
     let mut sigint = signal(SignalKind::interrupt())?;
     let mut sigterm = signal(SignalKind::terminate())?;

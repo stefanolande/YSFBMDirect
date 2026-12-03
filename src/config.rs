@@ -2,7 +2,6 @@
 
 use log::LevelFilter;
 use std::collections::BTreeMap;
-use std::net::{IpAddr, SocketAddr};
 use std::path::Path;
 use std::str::FromStr;
 use std::time::Duration;
@@ -13,8 +12,8 @@ use ysf::Callsign;
 pub struct Config {
     pub callsign: Callsign,
     pub bm_password: String,
-    /// `server_ip` and `bm_port`.
-    pub server: SocketAddr,
+    /// `server_ip` (an IP address or a host name) and `bm_port`.
+    pub server: (String, u16),
     pub ysf_port: u16,
     pub default_tg: u32,
     /// The DG-ID that maps to `default_tg`.
@@ -86,9 +85,6 @@ pub fn parse(text: &str) -> Result<Config, String> {
     let ini = read_ini(text);
     let callsign = Callsign::new(req(&ini, "CONNECTION", "callsign")?)
         .map_err(|e| format!("[CONNECTION] callsign: {e}"))?;
-    let ip: IpAddr = req(&ini, "CONNECTION", "server_ip")?
-        .parse()
-        .map_err(|_| "[CONNECTION] server_ip: invalid IP address".to_string())?;
 
     let mut dgid_to_tg = BTreeMap::new();
     for (k, v) in ini.get("DGID-TO-TG").into_iter().flatten() {
@@ -120,7 +116,10 @@ pub fn parse(text: &str) -> Result<Config, String> {
     Ok(Config {
         callsign,
         bm_password: req(&ini, "CONNECTION", "bm_password")?.to_string(),
-        server: SocketAddr::new(ip, num(&ini, "CONNECTION", "bm_port")?),
+        server: (
+            req(&ini, "CONNECTION", "server_ip")?.to_string(),
+            num(&ini, "CONNECTION", "bm_port")?,
+        ),
         ysf_port: num(&ini, "CONNECTION", "ysf_port")?,
         default_tg,
         default_dg_id,
@@ -154,7 +153,7 @@ mod tests {
     fn assert_example(c: &Config) {
         assert_eq!(c.callsign, ysf::Callsign::new("CALLSIGN").unwrap());
         assert_eq!(c.bm_password, "PASSWORD");
-        assert_eq!(c.server, "80.211.95.98:42001".parse().unwrap());
+        assert_eq!(c.server, ("80.211.95.98".to_string(), 42001));
         assert_eq!(c.ysf_port, 42002);
         assert_eq!((c.default_tg, c.default_dg_id), (91, 91));
         assert_eq!(c.back_to_default, Duration::from_secs(600));
@@ -167,6 +166,16 @@ mod tests {
     #[test]
     fn example_parses() {
         assert_example(&parse(EXAMPLE).unwrap());
+    }
+
+    #[test]
+    fn hostname_server_accepted() {
+        let t = EXAMPLE.replace("80.211.95.98", "2222.master.brandmeister.network");
+        let c = parse(&t).unwrap();
+        assert_eq!(
+            c.server,
+            ("2222.master.brandmeister.network".to_string(), 42001)
+        );
     }
 
     #[test]
