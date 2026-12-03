@@ -1,0 +1,21 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo install cross --locked
+      # ARMv6 static binary: it runs on all Raspberry Pi models that pi-star supports.
+      - run: cross build --release --target arm-unknown-linux-musleabihf
+      - run: cp target/arm-unknown-linux-musleabihf/release/ysfbmdirect ysfbmdirect-arm
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: ysfbmdirect-arm
