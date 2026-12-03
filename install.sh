@@ -59,9 +59,14 @@ else
 fi
 
 # This also removes the files of the old Python version.
-rm -rf "$DIR"
+# BEGIN install files
+# Remove everything except the configuration (this also removes the old Python
+# files). The configuration is never deleted, so a failed copy cannot lose it.
 mkdir -p "$DIR"
-cp "$tmp/ysfbmdirect" "$tmp/YSFBMDirect.conf" "$tmp/YSFBMDirect.conf.example" "$tmp/ysfbmdirect.service" "$DIR/"
+find "$DIR" -mindepth 1 -maxdepth 1 ! -name YSFBMDirect.conf -exec rm -rf {} +
+cp "$tmp/ysfbmdirect" "$tmp/YSFBMDirect.conf.example" "$tmp/ysfbmdirect.service" "$DIR/"
+[[ -f $DIR/YSFBMDirect.conf ]] || cp "$tmp/YSFBMDirect.conf" "$DIR/"
+# END install files
 
 cp "$DIR/ysfbmdirect.service" /etc/systemd/system/
 systemctl daemon-reload
