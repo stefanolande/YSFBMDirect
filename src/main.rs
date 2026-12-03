@@ -2,5 +2,7 @@
 mod brandmeister;
 #[allow(dead_code)]
 mod config;
+#[allow(dead_code)]
+mod gateway;
 
 fn main() {}
